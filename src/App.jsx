@@ -242,7 +242,7 @@ export default function App() {
   }, [busqueda, eventos]);
 
   // ————— Acciones —————
-  const abrirNuevo = () => { setConfirmando(false); setConfirmandoEliminar(false); setForm({ id: null, cliente: "", evento: "", tipo: TIPOS[2], hora: "", lugar: "", invitados: "", notas: "", estado: "Pendiente" }); };
+  const abrirNuevo = () => { setConfirmando(false); setConfirmandoEliminar(false); setForm({ id: null, cliente: "", telefono: "", evento: "", tipo: TIPOS[2], hora: "", lugar: "", invitados: "", notas: "", estado: "Pendiente" }); };
   const abrirEditar = (ev) => { setConfirmando(false); setConfirmandoEliminar(false); setForm({ ...ev }); };
 
   const intentarGuardar = () => {
@@ -263,6 +263,7 @@ export default function App() {
       const registro = {
         fecha: diaSel,
         cliente: form.cliente.trim(),
+        telefono: form.telefono ? form.telefono.trim() : null,
         evento: form.evento ? form.evento.trim() : null,
         tipo: form.tipo,
         hora: form.hora || null,
@@ -353,6 +354,15 @@ export default function App() {
     if (!iso) return "";
     const f = new Date(iso);
     return `${f.getDate()} de ${MESES[f.getMonth()]} ${f.getFullYear()}, ${pad(f.getHours())}:${pad(f.getMinutes())}`;
+  };
+
+  // Limpiar el teléfono para enlaces (solo dígitos; WhatsApp necesita el código de país)
+  const soloDigitos = (t) => (t || "").replace(/[^\d]/g, "");
+  const linkWhatsApp = (t) => {
+    let n = soloDigitos(t);
+    if (!n) return "";
+    if (n.length === 10) n = "1" + n; // EE.UU. sin código de país → anteponer 1
+    return `https://wa.me/${n}`;
   };
 
   // ————— Enlace a Google Calendar con los datos pre-llenados —————
@@ -503,6 +513,7 @@ export default function App() {
                     {ev.hora ? `Hora: ${fmt12(ev.hora)}` : "Hora: por definir"}
                     {ev.invitados ? ` · Invitados: ${ev.invitados}` : ""}
                     {ev.lugar ? ` · Lugar: ${ev.lugar}` : ""}
+                    {ev.telefono ? ` · Tel: ${ev.telefono}` : ""}
                   </div>
                   {ev.notas && <div>Notas: {ev.notas}</div>}
                 </div>
@@ -654,6 +665,26 @@ export default function App() {
                     <input style={s.input} value={form.cliente} onChange={(e) => setForm({ ...form, cliente: e.target.value })} placeholder="Nombre del cliente" />
                   </div>
                   <div>
+                    <label style={s.label}>Teléfono</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input style={{ ...s.input, flex: 1 }} type="tel" value={form.telefono || ""} onChange={(e) => setForm({ ...form, telefono: e.target.value })} placeholder="(305) 555-1234" />
+                      {form.telefono && soloDigitos(form.telefono).length >= 7 && (
+                        <>
+                          <a href={`tel:${soloDigitos(form.telefono)}`}
+                            title="Llamar"
+                            style={{ ...s.btnGhost, padding: "10px 14px", textDecoration: "none", display: "flex", alignItems: "center", whiteSpace: "nowrap", fontWeight: 700 }}>
+                            📞
+                          </a>
+                          <a href={linkWhatsApp(form.telefono)} target="_blank" rel="noopener noreferrer"
+                            title="WhatsApp"
+                            style={{ ...s.btnGhost, padding: "10px 14px", textDecoration: "none", display: "flex", alignItems: "center", whiteSpace: "nowrap", fontWeight: 700, color: C.free, borderColor: C.okBorder }}>
+                            💬
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div>
                     <label style={s.label}>Evento</label>
                     <input style={s.input} value={form.evento || ""} onChange={(e) => setForm({ ...form, evento: e.target.value })} placeholder="Boda, Cumpleaños, Baby shower…" />
                   </div>
@@ -793,6 +824,13 @@ export default function App() {
                           </div>
                           <div style={{ fontSize: 13, color: C.wineSoft, marginTop: 2 }}>{ev.evento ? `${ev.evento} · ` : ""}{ev.tipo}{ev.invitados ? ` · ${ev.invitados} invitados` : ""}</div>
                           {ev.lugar && <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{ev.lugar}</div>}
+                          {ev.telefono && (
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                              <span style={{ fontSize: 13, color: C.muted }}>📱 {ev.telefono}</span>
+                              <a href={`tel:${soloDigitos(ev.telefono)}`} onClick={(e) => e.stopPropagation()} title="Llamar" style={{ fontSize: 14, textDecoration: "none" }}>📞</a>
+                              <a href={linkWhatsApp(ev.telefono)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="WhatsApp" style={{ fontSize: 14, textDecoration: "none" }}>💬</a>
+                            </div>
+                          )}
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                             <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: ev.estado === "Confirmado" ? C.free : C.gold }}>{ev.estado}{ev.gcal_por ? " · 📅✓" : ""}</span>
                             {ev.creado_por && <span style={{ fontSize: 11, color: C.muted }}>Registrado por {ev.creado_por}</span>}
